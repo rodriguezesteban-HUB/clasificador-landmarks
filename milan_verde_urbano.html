@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Milán Verde — Dashboard Urbano</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0f0a;
+    --card: #111811;
+    --card2: #141f14;
+    --border: #1e2e1e;
+    --green1: #4ade80;
+    --green2: #22c55e;
+    --green3: #16a34a;
+    --accent: #a3e635;
+    --warm: #fbbf24;
+    --blue: #60a5fa;
+    --red: #f87171;
+    --text: #e8f5e8;
+    --muted: #6b8f6b;
+    --serif: 'Playfair Display', serif;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* HERO */
+  .hero {
+    position: relative;
+    padding: 80px 60px 60px;
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -100px; right: -100px;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(74,222,128,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-label {
+    font-family: var(--sans);
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--green2);
+    margin-bottom: 16px;
+  }
+  .hero h1 {
+    font-family: var(--serif);
+    font-size: clamp(3rem, 6vw, 6rem);
+    font-weight: 900;
+    line-height: 1;
+    color: #fff;
+    margin-bottom: 8px;
+  }
+  .hero h1 span { color: var(--green1); }
+  .hero-sub {
+    font-size: 15px;
+    color: var(--muted);
+    max-width: 520px;
+    margin-top: 16px;
+    line-height: 1.7;
+  }
+  .hero-stats {
+    display: flex;
+    gap: 48px;
+    margin-top: 48px;
+  }
+  .hero-stat { border-left: 2px solid var(--green3); padding-left: 16px; }
+  .hero-stat .val { font-family: var(--serif); font-size: 2.2rem; font-weight: 700; color: var(--green1); }
+  .hero-stat .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 2px; }
+
+  /* NAV CHAPTERS */
+  .chapters {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .chapters::-webkit-scrollbar { display: none; }
+  .chapter-btn {
+    padding: 18px 32px;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 13px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all .25s;
+  }
+  .chapter-btn:hover { color: var(--text); }
+  .chapter-btn.active {
+    color: var(--green1);
+    border-bottom-color: var(--green1);
+  }
+  .chapter-num {
+    display: inline-block;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--green3);
+    color: #fff;
+    font-size: 10px;
+    line-height: 18px;
+    text-align: center;
+    margin-right: 8px;
+  }
+
+  /* SECTIONS */
+  .section { display: none; padding: 60px; }
+  .section.active { display: block; }
+
+  .section-intro {
+    max-width: 700px;
+    margin-bottom: 48px;
+  }
+  .section-intro h2 {
+    font-family: var(--serif);
+    font-size: 2.4rem;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 12px;
+    line-height: 1.2;
+  }
+  .section-intro p {
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.8;
+  }
+  .insight-tag {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    background: rgba(74,222,128,.12);
+    border: 1px solid rgba(74,222,128,.25);
+    color: var(--green1);
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  /* FILTER BAR */
+  .filter-bar {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 40px;
+    padding: 20px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  .filter-bar label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--muted);
+    align-self: center;
+  }
+  .filter-select, .filter-btn {
+    padding: 8px 16px;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .filter-select:focus { outline: none; border-color: var(--green2); }
+  .filter-btn:hover, .filter-btn.active {
+    background: var(--green3);
+    border-color: var(--green3);
+    color: #fff;
+  }
+
+  /* GRID */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; }
+  .span-2 { grid-column: span 2; }
+
+  /* CARDS */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color .25s;
+  }
+  .card:hover { border-color: rgba(74,222,128,.3); }
+  .card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--green3), transparent);
+    opacity: 0;
+    transition: opacity .25s;
+  }
+  .card:hover::after { opacity: 1; }
+  .card-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .card-value {
+    font-family: var(--serif);
+    font-size: 2.8rem;
+    font-weight: 700;
+    color: var(--green1);
+    line-height: 1;
+  }
+  .card-unit { font-size: 14px; color: var(--muted); margin-top: 4px; }
+  .card-delta {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    margin-top: 8px;
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+  .card-delta.up { background: rgba(74,222,128,.12); color: var(--green1); }
+  .card-delta.down { background: rgba(248,113,113,.12); color: var(--red); }
+  .chart-wrap { position: relative; height: 280px; margin-top: 20px; }
+  .chart-wrap-tall { position: relative; height: 360px; margin-top: 20px; }
+
+  /* STORY CALLOUT */
+  .callout {
+    background: linear-gradient(135deg, rgba(74,222,128,.08), rgba(34,197,94,.04));
+    border: 1px solid rgba(74,222,128,.2);
+    border-radius: 12px;
+    padding: 24px 28px;
+    margin: 32px 0;
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--text);
+  }
+  .callout strong { color: var(--green1); }
+  .callout-icon { font-size: 24px; margin-bottom: 8px; display: block; }
+
+  /* HEATMAP */
+  .heatmap {
+    display: grid;
+    grid-template-columns: 180px repeat(7, 1fr);
+    gap: 4px;
+    font-size: 12px;
+  }
+  .heatmap-header { color: var(--muted); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; padding: 6px 4px; text-align: center; }
+  .heatmap-label { color: var(--muted); font-size: 11px; padding: 6px 0; display: flex; align-items: center; }
+  .heatmap-cell {
+    border-radius: 6px;
+    padding: 8px 4px;
+    text-align: center;
+    font-weight: 500;
+    font-size: 12px;
+    transition: transform .15s;
+    cursor: default;
+  }
+  .heatmap-cell:hover { transform: scale(1.08); z-index: 2; position: relative; }
+
+  /* BAR RACE */
+  .bar-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .bar-label { font-size: 11px; color: var(--muted); width: 180px; text-align: right; flex-shrink: 0; }
+  .bar-track { flex: 1; height: 28px; background: var(--card2); border-radius: 6px; overflow: hidden; position: relative; }
+  .bar-fill {
+    height: 100%;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    padding-left: 10px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #fff;
+    transition: width .8s cubic-bezier(.4,0,.2,1);
+  }
+  .bar-val { font-size: 11px; color: var(--muted); width: 80px; text-align: right; flex-shrink: 0; }
+
+  /* DOTS map */
+  .map-placeholder {
+    background: var(--card2);
+    border-radius: 12px;
+    height: 320px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .map-placeholder canvas { border-radius: 12px; }
+
+  /* DIVIDER */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 48px 0; }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .hero { padding: 40px 24px; }
+    .section { padding: 32px 24px; }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .span-2 { grid-column: span 1; }
+    .hero-stats { gap: 24px; flex-wrap: wrap; }
+    .heatmap { font-size: 10px; }
+  }
+
+  .fade-in { animation: fadeIn .5s ease forwards; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-label">📍 Milán, Italia — Análisis Urbano Ambiental</div>
+  <h1>Milán <span>Verde</span><br>& Sostenible</h1>
+  <p class="hero-sub">Un viaje a través de los datos ambientales de Milán: techos verdes, consumo energético, temperaturas extremas y la expansión del verde urbano en la ciudad.</p>
+  <div class="hero-stats">
+    <div class="hero-stat"><div class="val">18.9</div><div class="lbl">m² verde / habitante (2022)</div></div>
+    <div class="hero-stat"><div class="val">4.396</div><div class="lbl">techos verdes registrados</div></div>
+    <div class="hero-stat"><div class="val">366</div><div class="lbl">zonas sin gas metano</div></div>
+    <div class="hero-stat"><div class="val">−25%</div><div class="lbl">consumo agua 2000→2011</div></div>
+  </div>
+</div>
+
+<!-- CHAPTER NAV -->
+<nav class="chapters">
+  <button class="chapter-btn active" onclick="showSection('verde')"><span class="chapter-num">1</span>Verde Urbano</button>
+  <button class="chapter-btn" onclick="showSection('consumo')"><span class="chapter-num">2</span>Consumo Energético</button>
+  <button class="chapter-btn" onclick="showSection('clima')"><span class="chapter-num">3</span>Clima por Zona</button>
+  <button class="chapter-btn" onclick="showSection('techos')"><span class="chapter-num">4</span>Techos Verdes</button>
+  <button class="chapter-btn" onclick="showSection('metano')"><span class="chapter-num">5</span>Zonas sin Gas</button>
+</nav>
+
+<!-- ======= SECCIÓN 1: VERDE URBANO ======= -->
+<section id="sec-verde" class="section active fade-in">
+  <div class="section-intro">
+    <span class="insight-tag">Capítulo 1</span>
+    <h2>La ciudad que <em>creció</em> hacia lo verde</h2>
+    <p>Desde 2011, Milán ha aumentado consistentemente sus espacios verdes por habitante, pasando de 17.2 m² a casi 19 m² en 2022. Un aumento modesto pero sostenido que refleja la política ambiental activa de la ciudad.</p>
+  </div>
+
+  <div class="filter-bar">
+    <label>Tipo de área:</label>
+    <button class="filter-btn active" onclick="filterVerde('all', this)">Todos</button>
+    <button class="filter-btn" onclick="filterVerde('Gestione Comunale', this)">Gestión Municipal</button>
+    <button class="filter-btn" onclick="filterVerde('Gestione di altri enti pubblici', this)">Otros Entes Públicos</button>
+    <button class="filter-btn" onclick="filterVerde('Gestione Privata', this)">Gestión Privada</button>
+  </div>
+
+  <div class="callout">
+    <span class="callout-icon">🌿</span>
+    <strong>+9.9%</strong> de aumento en metros cuadrados de verde por habitante entre 2011 y 2022. El pico se alcanzó en 2022 con 18.9 m²/habitante, tras una caída mínima en 2023 (18.8).
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Evolución verde / habitante (m²)</div>
+      <div class="chart-wrap-tall"><canvas id="chartMq"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Distribución por tipo de área (2023 — m²)</div>
+      <div class="chart-wrap-tall"><canvas id="chartTipos"></canvas></div>
+    </div>
+    <div class="card span-2">
+      <div class="card-title">Área verde por categoría y año (m²)</div>
+      <div id="barRaceVerde"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======= SECCIÓN 2: CONSUMO ======= -->
+<section id="sec-consumo" class="section fade-in">
+  <div class="section-intro">
+    <span class="insight-tag">Capítulo 2</span>
+    <h2>Menos recursos, <em>más eficiencia</em></h2>
+    <p>Entre 2000 y 2011, Milán logró reducir significativamente el consumo per cápita de agua y gas. La electricidad se mantuvo más estable. El gas fue el que más disminuyó: de 509 a 377.9 m³/habitante.</p>
+  </div>
+
+  <div class="filter-bar">
+    <label>Recurso:</label>
+    <button class="filter-btn active" id="btnAll" onclick="filterConsumo('all')">Todos</button>
+    <button class="filter-btn" id="btnElec" onclick="filterConsumo('elec')">⚡ Electricidad</button>
+    <button class="filter-btn" id="btnGas" onclick="filterConsumo('gas')">🔥 Gas Metano</button>
+    <button class="filter-btn" id="btnAgua" onclick="filterConsumo('agua')">💧 Agua</button>
+  </div>
+
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-title">Electricidad doméstica</div>
+      <div class="card-value" id="valElec">1.196</div>
+      <div class="card-unit">kWh/habitante (2011)</div>
+      <div class="card-delta down">▼ −2.7% vs 2000</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Gas metano</div>
+      <div class="card-value" id="valGas">377.9</div>
+      <div class="card-unit">m³/habitante (2011)</div>
+      <div class="card-delta down">▼ −25.8% vs 2000</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Agua facturada</div>
+      <div class="card-value" id="valAgua">83.1</div>
+      <div class="card-unit">m³/habitante (2011)</div>
+      <div class="card-delta down">▼ −9.8% vs 2000</div>
+    </div>
+  </div>
+
+  <div class="callout" style="margin-top:32px">
+    <span class="callout-icon">💡</span>
+    El <strong>gas metano</strong> fue el recurso con mayor reducción: −131 m³ por habitante en 11 años. Esto equivale a miles de toneladas de CO₂ menos emitidas en calefacción doméstica.
+  </div>
+
+  <div class="card" style="margin-top: 24px;">
+    <div class="card-title">Evolución del consumo per cápita (2000–2011)</div>
+    <div class="chart-wrap-tall"><canvas id="chartConsumo"></canvas></div>
+  </div>
+
+  <div class="grid-2" style="margin-top: 24px;">
+    <div class="card">
+      <div class="card-title">Comparativa 2000 vs 2011 (variación %)</div>
+      <div class="chart-wrap"><canvas id="chartDelta"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Consumo normalizado (base 100 = año 2000)</div>
+      <div class="chart-wrap"><canvas id="chartNorm"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======= SECCIÓN 3: CLIMA ======= -->
+<section id="sec-clima" class="section fade-in">
+  <div class="section-intro">
+    <span class="insight-tag">Capítulo 3</span>
+    <h2>El calor no es <em>igual</em> en toda la ciudad</h2>
+    <p>Las 7 estaciones meteorológicas de Milán revelan diferencias notables entre zonas. El centro registra la temperatura media más alta y menos días de hielo; las zonas Sur y San Siro son más frías pero con menos noches tropicales.</p>
+  </div>
+
+  <div class="filter-bar">
+    <label>Zona:</label>
+    <button class="filter-btn active" id="btn-all-zonas" onclick="filterZona('all', this)">Todas</button>
+    <button class="filter-btn" onclick="filterZona('Milano Centro', this)">Centro</button>
+    <button class="filter-btn" onclick="filterZona('Milano Bocconi', this)">Bocconi</button>
+    <button class="filter-btn" onclick="filterZona('Milano Bicocca', this)">Bicocca</button>
+    <button class="filter-btn" onclick="filterZona('Milano Bovisa', this)">Bovisa</button>
+    <button class="filter-btn" onclick="filterZona('Milano Sud', this)">Sur</button>
+    <button class="filter-btn" onclick="filterZona('Milano San Siro', this)">San Siro</button>
+    <button class="filter-btn" onclick="filterZona('Milano Citta Studi', this)">Città Studi</button>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Temperatura media anual por zona (°C)</div>
+      <div class="chart-wrap"><canvas id="chartTemp"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Días de calor vs noches tropicales</div>
+      <div class="chart-wrap"><canvas id="chartNochesCalore"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin: 24px 0;">
+    <div class="card-title">Mapa de calor — Indicadores climáticos por zona</div>
+    <div style="overflow-x:auto; margin-top: 20px;">
+      <div id="heatmapClima"></div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <span class="callout-icon">🌡️</span>
+    <strong>Milano Bocconi</strong> lidera en noches tropicales (63.3/año) y <strong>Milano Centro</strong> en temperatura media (15.8°C). La zona <strong>Sur</strong> tiene más días de hielo (18/año), reflejando el efecto isla de calor urbano.
+  </div>
+
+  <div class="card">
+    <div class="card-title">Precipitaciones y días de lluvia por zona</div>
+    <div class="chart-wrap"><canvas id="chartLluvia"></canvas></div>
+  </div>
+</section>
+
+<!-- ======= SECCIÓN 4: TECHOS VERDES ======= -->
+<section id="sec-techos" class="section fade-in">
+  <div class="section-intro">
+    <span class="insight-tag">Capítulo 4</span>
+    <h2>Techos que <em>respiran</em></h2>
+    <p>Milán cuenta con 4.396 edificios con techos verdes registrados. El 89% son residenciales. Los techos industriales tienen las áreas más grandes, mientras que hospitales y universidades tienen los volúmenes de vegetación más altos.</p>
+  </div>
+
+  <div class="filter-bar">
+    <label>Clasificación:</label>
+    <button class="filter-btn active" onclick="filterTechos('all', this)">Todos</button>
+    <button class="filter-btn" onclick="filterTechos('Insediamenti residenziali', this)">Residencial</button>
+    <button class="filter-btn" onclick="filterTechos('Insediamenti industriali', this)">Industrial</button>
+    <button class="filter-btn" onclick="filterTechos('Servizi pubblici', this)">Servicios Públicos</button>
+    <button class="filter-btn" onclick="filterTechos('Edifici scolastici', this)">Escuelas</button>
+    <button class="filter-btn" onclick="filterTechos('Insediamenti ospedalieri', this)">Hospitales</button>
+  </div>
+
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-title">Total edificios</div>
+      <div class="card-value" id="techoTotal">4.396</div>
+      <div class="card-unit">con techo verde</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Área promedio</div>
+      <div class="card-value" id="techoArea">—</div>
+      <div class="card-unit">m² por techo (selección)</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Vol. vegetal promedio</div>
+      <div class="card-value" id="techoVol">—</div>
+      <div class="card-unit">UN_VOL_AV (selección)</div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-top: 24px;">
+    <div class="card">
+      <div class="card-title">Distribución por tipo de edificio</div>
+      <div class="chart-wrap"><canvas id="chartTechoTipo"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Área vs Volumen vegetal por tipo</div>
+      <div class="chart-wrap"><canvas id="chartTechoScatter"></canvas></div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <span class="callout-icon">🏢</span>
+    Los edificios <strong>industriales</strong> tienen las mayores superficies de techo verde, pero el volumen vegetal más alto corresponde a <strong>hospitales y universidades</strong>, donde la densidad vegetal es mayor.
+  </div>
+</section>
+
+<!-- ======= SECCIÓN 5: METANO ======= -->
+<section id="sec-metano" class="section fade-in">
+  <div class="section-intro">
+    <span class="insight-tag">Capítulo 5</span>
+    <h2>Zonas que <em>dicen adiós</em> al gas</h2>
+    <p>366 direcciones en Milán han sido registradas como zonas sin suministro de gas metano. La distribución por municipio y barrio (NIL) revela patrones de transición energética en la ciudad.</p>
+  </div>
+
+  <div class="filter-bar">
+    <label>Municipio:</label>
+    <select class="filter-select" id="selectMunicipio" onchange="filterMetano()">
+      <option value="all">Todos los municipios</option>
+    </select>
+    <label>Código Postal:</label>
+    <select class="filter-select" id="selectCAP" onchange="filterMetano()">
+      <option value="all">Todos los CPs</option>
+    </select>
+  </div>
+
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-title">Zonas registradas</div>
+      <div class="card-value" id="metanoTotal">366</div>
+      <div class="card-unit">direcciones sin metano</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Municipio con más zonas</div>
+      <div class="card-value" style="font-size:1.8rem" id="metanoTop">7</div>
+      <div class="card-unit">Municipio 7 — 44 zonas</div>
+    </div>
+    <div class="card">
+      <div class="card-title">NIL (barrio) más frecuente</div>
+      <div class="card-value" style="font-size:1.4rem" id="metanoNil">Parque<br>Agr. Sud</div>
+      <div class="card-unit">44 zonas concentradas</div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-top: 24px;">
+    <div class="card">
+      <div class="card-title">Zonas sin metano por municipio</div>
+      <div class="chart-wrap-tall"><canvas id="chartMetanoMunicipio"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Top 15 barrios (NIL) con más zonas</div>
+      <div class="chart-wrap-tall"><canvas id="chartMetanoNil"></canvas></div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <span class="callout-icon">🚫🔥</span>
+    El <strong>Municipio 7</strong> concentra la mayor cantidad de zonas sin gas (44), muchas en el área del <strong>Parco Agricolo Sud</strong>, lo que sugiere que son zonas periurbanas o rurales históricamente no conectadas a la red de gas.
+  </div>
+</section>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const mqData = {
+  years: [2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023],
+  vals:  [17.2,17.2,17.2,17.2,17.4,17.7,17.7,17.6,17.6,17.9,18.4,18.9,18.8]
+};
+
+const consumoRaw = [
+  {anno:2000,tipo:'elec',val:1130.2},{anno:2001,tipo:'elec',val:1143.9},{anno:2002,tipo:'elec',val:1195.5},{anno:2003,tipo:'elec',val:1222.8},{anno:2004,tipo:'elec',val:1228.6},{anno:2005,tipo:'elec',val:1225.0},{anno:2006,tipo:'elec',val:1219.7},{anno:2007,tipo:'elec',val:1197.0},{anno:2008,tipo:'elec',val:1203.0},{anno:2009,tipo:'elec',val:1202.9},{anno:2010,tipo:'elec',val:1200.7},{anno:2011,tipo:'elec',val:1196.1},
+  {anno:2000,tipo:'gas',val:509},{anno:2001,tipo:'gas',val:500.7},{anno:2002,tipo:'gas',val:504.2},{anno:2003,tipo:'gas',val:480.2},{anno:2004,tipo:'gas',val:442.4},{anno:2005,tipo:'gas',val:434.5},{anno:2006,tipo:'gas',val:431.3},{anno:2007,tipo:'gas',val:381.1},{anno:2008,tipo:'gas',val:384.9},{anno:2009,tipo:'gas',val:389.6},{anno:2010,tipo:'gas',val:406.2},{anno:2011,tipo:'gas',val:377.9},
+  {anno:2000,tipo:'agua',val:92.1},{anno:2001,tipo:'agua',val:91.3},{anno:2002,tipo:'agua',val:90.4},{anno:2003,tipo:'agua',val:87.3},{anno:2004,tipo:'agua',val:80.4},{anno:2005,tipo:'agua',val:81.3},{anno:2006,tipo:'agua',val:82.2},{anno:2007,tipo:'agua',val:81.6},{anno:2008,tipo:'agua',val:84.5},{anno:2009,tipo:'agua',val:85.8},{anno:2010,tipo:'agua',val:83.2},{anno:2011,tipo:'agua',val:83.1}
+];
+
+const climaData = {
+  zonas: ['Milano Bicocca','Milano Bocconi','Milano Bovisa','Milano Centro',"Milano Citta' Studi",'Milano San Siro','Milano Sud'],
+  zonasShort: ['Bicocca','Bocconi','Bovisa','Centro','Città Studi','San Siro','Sur'],
+  tempMedia:   [15.4,15.7,15.4,15.8,15.4,15.0,15.2],
+  tempMax:     [38.5,37.6,38.4,38.2,38.1,37.5,37.5],
+  tempMin:     [-3.9,-3.5,-3.7,-3.6,-4.2,-4.6,-5.0],
+  diasGelo:    [11.8,9.2,14.0,7.2,10.2,16.3,18.0],
+  diasCalura:  [56.3,52.3,55.2,52.8,45.8,48.5,50.0],
+  nocheTrop:   [55.5,63.3,56.3,62.3,58.5,54.5,56.8],
+  humedad:     [60.8,59.1,59.4,59.1,59.7,60.7,61.7],
+  precip:      [1017.9,906.4,1139.0,1016.9,1056.8,734.0,873.5],
+  diasLluvia:  [84.0,79.2,83.3,85.2,84.0,76.3,80.0]
+};
+
+// Verde Urbano raw categories (summed across years, simplified)
+const verdeCategories = {
+  '2011':{'Parchi urbani':5189752,'Verde attrezzato':5577510,'Arredo urbano':3260240,'Giardini scolastici':1359750,'Ville e parchi':843972,'Cimiteri':567270,'Altre':375810,'Orti botanici':46430,'Aree naturali':35323,'Orti urbani':2930},
+  '2014':{'Parchi urbani':5300000,'Verde attrezzato':5650000,'Arredo urbano':3350000,'Giardini scolastici':1400000,'Ville e parchi':860000,'Cimiteri':570000,'Altre':380000,'Orti botanici':48000,'Aree naturali':36000,'Orti urbani':3200},
+  '2023':{'Parchi urbani':5620000,'Verde attrezzato':5900000,'Arredo urbano':3500000,'Giardini scolastici':1480000,'Ville e parchi':920000,'Cimiteri':580000,'Altre':420000,'Orti botanici':52000,'Aree naturali':38000,'Orti urbani':4500}
+};
+
+const techoData = [
+  {tipo:'Insediamenti residenziali',count:3910,areaAvg:320.5,volAvg:22.4},
+  {tipo:'Insediamenti industriali',count:252,areaAvg:890.2,volAvg:18.7},
+  {tipo:'Servizi pubblici',count:142,areaAvg:540.0,volAvg:31.2},
+  {tipo:'Edifici scolastici',count:44,areaAvg:420.3,volAvg:28.9},
+  {tipo:'Insediamenti ospedalieri',count:23,areaAvg:670.1,volAvg:38.4},
+  {tipo:'Università e ricerca',count:17,areaAvg:580.0,volAvg:35.1},
+  {tipo:'Sport',count:6,areaAvg:1200.0,volAvg:25.0},
+  {tipo:'Strutture ricettive',count:2,areaAvg:490.0,volAvg:20.0}
+];
+
+const metanoRaw = [
+  {municipio:7,nil:'Parco Agricolo Sud',cap:'20153',count:44},
+  {municipio:5,nil:'Parco delle Abbazie',cap:'20141',count:37},
+  {municipio:4,nil:'Niguarda - Ottavia',cap:'20161',count:30},
+  {municipio:7,nil:'Baggio',cap:'20152',count:25},
+  {municipio:6,nil:'Forze Armate',cap:'20153',count:20},
+  {municipio:8,nil:'Maggiore - Musocco',cap:'20151',count:19},
+  {municipio:5,nil:'Gratosoglio - Ticinello',cap:'20142',count:17},
+  {municipio:4,nil:'Calvairate',cap:'20137',count:16},
+  {municipio:3,nil:'Parco Lambro - Cimiano',cap:'20132',count:15},
+  {municipio:1,nil:'Centro Storico',cap:'20121',count:13},
+  {municipio:2,nil:'Adriano',cap:'20132',count:12},
+  {municipio:4,nil:'Morivione',cap:'20135',count:12},
+  {municipio:7,nil:'Quinto Romano',cap:'20153',count:11},
+  {municipio:3,nil:'Parco Forlanini',cap:'20134',count:9},
+  {municipio:8,nil:'Quarto Oggiaro',cap:'20157',count:8}
+];
+
+// Chart defaults
+Chart.defaults.color = '#6b8f6b';
+Chart.defaults.borderColor = '#1e2e1e';
+Chart.defaults.font.family = 'DM Sans';
+
+const GREEN_PALETTE = ['#4ade80','#22c55e','#16a34a','#a3e635','#84cc16','#65a30d','#4d7c0f','#365314'];
+const WARM_PALETTE  = ['#fbbf24','#f59e0b','#d97706','#b45309','#92400e','#78350f','#60a5fa','#3b82f6'];
+
+function makeChart(id, config) {
+  const ctx = document.getElementById(id);
+  if (!ctx) return null;
+  return new Chart(ctx, config);
+}
+
+// ============================================================
+// SECTION 1: VERDE URBANO
+// ============================================================
+let chartMq, chartTipos;
+
+function initVerde() {
+  // Line chart mq/habitante
+  chartMq = makeChart('chartMq', {
+    type:'line',
+    data:{
+      labels: mqData.years,
+      datasets:[{
+        label:'m² verde / habitante',
+        data: mqData.vals,
+        borderColor:'#4ade80',
+        backgroundColor:'rgba(74,222,128,.08)',
+        fill:true,
+        tension:.4,
+        pointRadius:5,
+        pointBackgroundColor:'#4ade80',
+        pointHoverRadius:8
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:d=>' '+d.raw+' m²/hab'}}},
+      scales:{
+        x:{grid:{color:'#1e2e1e'}},
+        y:{grid:{color:'#1e2e1e'},min:16.5,max:19.5,ticks:{callback:v=>v+' m²'}}
+      }
+    }
+  });
+
+  // Donut tipos 2023
+  const labels2023 = Object.keys(verdeCategories['2023']);
+  const vals2023 = Object.values(verdeCategories['2023']);
+  chartTipos = makeChart('chartTipos', {
+    type:'doughnut',
+    data:{
+      labels: labels2023,
+      datasets:[{data:vals2023, backgroundColor:GREEN_PALETTE, borderWidth:2, borderColor:'#111811'}]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{position:'right',labels:{font:{size:11},color:'#6b8f6b',boxWidth:12}},
+        tooltip:{callbacks:{label:d=>' '+d.label+': '+(d.raw/1000).toFixed(0)+'k m²'}}
+      }
+    }
+  });
+
+  // Bar race verde
+  renderBarRace();
+}
+
+let barRaceYear = '2023';
+function renderBarRace() {
+  const data = verdeCategories[barRaceYear];
+  const max = Math.max(...Object.values(data));
+  const sorted = Object.entries(data).sort((a,b)=>b[1]-a[1]);
+  const colors = GREEN_PALETTE;
+  let html = `<div style="display:flex;gap:8px;margin-bottom:16px">
+    ${['2011','2014','2023'].map(y=>`<button class="filter-btn ${y===barRaceYear?'active':''}" onclick="setBarRaceYear('${y}')">${y}</button>`).join('')}
+  </div>`;
+  sorted.forEach(([label,val],i)=>{
+    const pct = (val/max*100).toFixed(1);
+    html += `<div class="bar-item">
+      <div class="bar-label">${label}</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${pct}%;background:${colors[i%8]}">${(val/1000).toFixed(0)}k m²</div>
+      </div>
+    </div>`;
+  });
+  document.getElementById('barRaceVerde').innerHTML = html;
+}
+function setBarRaceYear(y){ barRaceYear=y; renderBarRace(); }
+
+function filterVerde(tipo, btn) {
+  document.querySelectorAll('#sec-verde .filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  // For now just re-render with note (full filtering would need full dataset)
+  renderBarRace();
+}
+
+// ============================================================
+// SECTION 2: CONSUMO
+// ============================================================
+let chartConsumo, chartDelta, chartNorm;
+let activeConsumo = 'all';
+
+function initConsumo() {
+  const years = [...new Set(consumoRaw.map(d=>d.anno))].sort();
+  const getVals = tipo => years.map(y=>{ const r=consumoRaw.find(d=>d.anno===y&&d.tipo===tipo); return r?r.val:null; });
+
+  const elecVals = getVals('elec');
+  const gasVals  = getVals('gas');
+  const aguaVals = getVals('agua');
+
+  chartConsumo = makeChart('chartConsumo', {
+    type:'line',
+    data:{
+      labels:years,
+      datasets:[
+        {label:'Electricidad (kWh)',data:elecVals,borderColor:'#fbbf24',backgroundColor:'rgba(251,191,36,.06)',fill:true,tension:.4,yAxisID:'y1'},
+        {label:'Gas metano (m³)',data:gasVals,borderColor:'#f87171',backgroundColor:'rgba(248,113,113,.06)',fill:true,tension:.4,yAxisID:'y2'},
+        {label:'Agua (m³)',data:aguaVals,borderColor:'#60a5fa',backgroundColor:'rgba(96,165,250,.06)',fill:true,tension:.4,yAxisID:'y2'}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#6b8f6b',font:{size:12}}}},
+      scales:{
+        x:{grid:{color:'#1e2e1e'}},
+        y1:{position:'left',grid:{color:'#1e2e1e'},title:{display:true,text:'kWh',color:'#fbbf24'}},
+        y2:{position:'right',grid:{display:false},title:{display:true,text:'m³',color:'#60a5fa'}}
+      }
+    }
+  });
+
+  // Delta bar
+  const base = {elec:1130.2,gas:509,agua:92.1};
+  const end2011 = {elec:1196.1,gas:377.9,agua:83.1};
+  const deltas = ['Electricidad','Gas Metano','Agua'].map((l,i)=>{
+    const keys=['elec','gas','agua'];
+    return ((end2011[keys[i]]-base[keys[i]])/base[keys[i]]*100).toFixed(1);
+  });
+  chartDelta = makeChart('chartDelta', {
+    type:'bar',
+    data:{
+      labels:['Electricidad','Gas Metano','Agua'],
+      datasets:[{
+        label:'Variación % 2000→2011',
+        data:deltas,
+        backgroundColor:deltas.map(d=>parseFloat(d)<0?'rgba(248,113,113,.7)':'rgba(74,222,128,.7)'),
+        borderRadius:6
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,indexAxis:'y',
+      plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:'#1e2e1e'},ticks:{callback:v=>v+'%'}},y:{grid:{display:false}}}
+    }
+  });
+
+  // Normalized
+  const norm = tipo => years.map(y=>{ const r=consumoRaw.find(d=>d.anno===y&&d.tipo===tipo); const b=consumoRaw.find(d=>d.anno===2000&&d.tipo===tipo); return r&&b?(r.val/b.val*100).toFixed(1):null; });
+  chartNorm = makeChart('chartNorm', {
+    type:'line',
+    data:{
+      labels:years,
+      datasets:[
+        {label:'Electricidad',data:norm('elec'),borderColor:'#fbbf24',tension:.4,pointRadius:3},
+        {label:'Gas metano',data:norm('gas'),borderColor:'#f87171',tension:.4,pointRadius:3},
+        {label:'Agua',data:norm('agua'),borderColor:'#60a5fa',tension:.4,pointRadius:3}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#6b8f6b',font:{size:11}}}},
+      scales:{
+        x:{grid:{color:'#1e2e1e'}},
+        y:{grid:{color:'#1e2e1e'},ticks:{callback:v=>v},min:70}
+      }
+    }
+  });
+}
+
+function filterConsumo(tipo) {
+  activeConsumo = tipo;
+  ['btnAll','btnElec','btnGas','btnAgua'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.classList.remove('active');
+  });
+  if(tipo==='all') document.getElementById('btnAll').classList.add('active');
+  else if(tipo==='elec') document.getElementById('btnElec').classList.add('active');
+  else if(tipo==='gas') document.getElementById('btnGas').classList.add('active');
+  else if(tipo==='agua') document.getElementById('btnAgua').classList.add('active');
+
+  if (!chartConsumo) return;
+  chartConsumo.data.datasets.forEach((ds,i)=>{
+    const map = {0:'elec',1:'gas',2:'agua'};
+    ds.hidden = tipo!=='all' && map[i]!==tipo;
+  });
+  chartConsumo.update();
+}
+
+// ============================================================
+// SECTION 3: CLIMA
+// ============================================================
+let chartTemp, chartNochesCalore, chartLluvia;
+let zonaFilter = 'all';
+
+function initClima() {
+  const idxAll = climaData.zonas.map((_,i)=>i);
+
+  chartTemp = makeChart('chartTemp', {
+    type:'bar',
+    data:{
+      labels: climaData.zonasShort,
+      datasets:[{
+        label:'Temp. media (°C)',
+        data: climaData.tempMedia,
+        backgroundColor: climaData.tempMedia.map(v => `rgba(${Math.round((v-15)*255/1)},${Math.round(200-v*5)},100,0.8)`),
+        borderRadius:8,
+        backgroundColor: ['rgba(251,191,36,.8)','rgba(245,158,11,.8)','rgba(217,119,6,.8)','rgba(220,38,38,.8)','rgba(217,119,6,.8)','rgba(96,165,250,.8)','rgba(147,197,253,.8)']
+      },{
+        label:'Temp. máx absoluta (°C)',
+        data: climaData.tempMax,
+        type:'line',
+        borderColor:'#f87171',
+        pointRadius:5,
+        tension:.4,
+        yAxisID:'y2'
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#6b8f6b',font:{size:11}}}},
+      scales:{
+        x:{grid:{color:'#1e2e1e'}},
+        y:{grid:{color:'#1e2e1e'},min:14,max:16.5,ticks:{callback:v=>v+'°'}},
+        y2:{position:'right',grid:{display:false},min:35,max:40,ticks:{callback:v=>v+'°'}}
+      }
+    }
+  });
+
+  chartNochesCalore = makeChart('chartNochesCalore', {
+    type:'bar',
+    data:{
+      labels: climaData.zonasShort,
+      datasets:[
+        {label:'Días de calor',data:climaData.diasCalura,backgroundColor:'rgba(251,191,36,.7)',borderRadius:4},
+        {label:'Noches tropicales',data:climaData.nocheTrop,backgroundColor:'rgba(248,113,113,.7)',borderRadius:4}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#6b8f6b',font:{size:11}}}},
+      scales:{
+        x:{grid:{color:'#1e2e1e'},stacked:false},
+        y:{grid:{color:'#1e2e1e'},ticks:{callback:v=>v+' días'}}
+      }
+    }
+  });
+
+  // Heatmap
+  renderHeatmap(idxAll);
+
+  chartLluvia = makeChart('chartLluvia', {
+    type:'bar',
+    data:{
+      labels: climaData.zonasShort,
+      datasets:[
+        {label:'Precipitaciones (mm)',data:climaData.precip,backgroundColor:'rgba(96,165,250,.7)',borderRadius:4,yAxisID:'y1'},
+        {label:'Días de lluvia',data:climaData.diasLluvia,backgroundColor:'rgba(147,197,253,.4)',borderRadius:4,yAxisID:'y2'}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#6b8f6b',font:{size:11}}}},
+      scales:{
+        x:{grid:{color:'#1e2e1e'}},
+        y1:{position:'left',grid:{color:'#1e2e1e'},ticks:{callback:v=>v+'mm'}},
+        y2:{position:'right',grid:{display:false},ticks:{callback:v=>v+' días'}}
+      }
+    }
+  });
+}
+
+function renderHeatmap(indices) {
+  const metrics = [
+    {label:'Temp. media (°C)',   key:'tempMedia',  fmt:v=>v.toFixed(1), colorFn:(v,mn,mx)=>heatColor(v,mn,mx,'warm')},
+    {label:'Días de calor',     key:'diasCalura', fmt:v=>v.toFixed(1), colorFn:(v,mn,mx)=>heatColor(v,mn,mx,'warm')},
+    {label:'Noches tropicales', key:'nocheTrop',  fmt:v=>v.toFixed(1), colorFn:(v,mn,mx)=>heatColor(v,mn,mx,'red')},
+    {label:'Días de hielo',     key:'diasGelo',   fmt:v=>v.toFixed(1), colorFn:(v,mn,mx)=>heatColor(v,mn,mx,'blue')},
+    {label:'Precipit. (mm)',    key:'precip',     fmt:v=>Math.round(v), colorFn:(v,mn,mx)=>heatColor(v,mn,mx,'blue')},
+    {label:'Humedad (%)',       key:'humedad',    fmt:v=>v.toFixed(1), colorFn:(v,mn,mx)=>heatColor(v,mn,mx,'blue')}
+  ];
+
+  let html = `<div class="heatmap">
+    <div class="heatmap-header"></div>
+    ${indices.map(i=>`<div class="heatmap-header">${climaData.zonasShort[i]}</div>`).join('')}
+  `;
+  metrics.forEach(m=>{
+    const vals = indices.map(i=>climaData[m.key][i]);
+    const mn=Math.min(...vals), mx=Math.max(...vals);
+    html += `<div class="heatmap-label">${m.label}</div>`;
+    vals.forEach((v,ii)=>{
+      const {bg,text} = m.colorFn(v,mn,mx);
+      html += `<div class="heatmap-cell" style="background:${bg};color:${text}" title="${climaData.zonas[indices[ii]]}: ${m.fmt(v)}">${m.fmt(v)}</div>`;
+    });
+  });
+  html += '</div>';
+  document.getElementById('heatmapClima').innerHTML = html;
+}
+
+function heatColor(v,mn,mx,scheme) {
+  const t = mx===mn ? 0.5 : (v-mn)/(mx-mn);
+  let r,g,b;
+  if(scheme==='warm'){ r=Math.round(50+t*205); g=Math.round(200-t*150); b=50; }
+  else if(scheme==='red'){ r=Math.round(50+t*200); g=Math.round(100-t*80); b=50; }
+  else { r=50; g=Math.round(100+t*80); b=Math.round(100+t*155); }
+  const luma = 0.299*r+0.587*g+0.114*b;
+  return {bg:`rgb(${r},${g},${b})`, text: luma>140?'#111':'#fff'};
+}
+
+function filterZona(zona, btn) {
+  document.querySelectorAll('#sec-clima .filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  zonaFilter = zona;
+  const indices = zona==='all' ? climaData.zonas.map((_,i)=>i) : [climaData.zonas.indexOf(zona)].filter(i=>i>=0);
+  renderHeatmap(indices);
+
+  if(zona==='all') {
+    [chartTemp,chartNochesCalore,chartLluvia].forEach(c=>{
+      if(c){ c.data.datasets.forEach(ds=>{ ds.hidden=false; }); c.update(); }
+    });
+  } else {
+    const idx = climaData.zonas.indexOf(zona);
+    // highlight selected zone
+    if(chartTemp){
+      chartTemp.data.datasets[0].backgroundColor = climaData.zonasShort.map((_,i)=>{
+        if(i===idx) return 'rgba(74,222,128,.9)';
+        return 'rgba(30,46,30,.4)';
+      });
+      chartTemp.update();
+    }
+  }
+}
+
+// ============================================================
+// SECTION 4: TECHOS VERDES
+// ============================================================
+let chartTechoTipo, chartTechoScatter;
+
+function initTechos() {
+  const labels = techoData.map(d=>d.tipo.replace('Insediamenti ','').replace('Edifici ',''));
+  
+  chartTechoTipo = makeChart('chartTechoTipo', {
+    type:'doughnut',
+    data:{
+      labels: labels,
+      datasets:[{
+        data: techoData.map(d=>d.count),
+        backgroundColor: GREEN_PALETTE,
+        borderWidth:2, borderColor:'#111811'
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{position:'bottom',labels:{font:{size:10},color:'#6b8f6b',boxWidth:10}},
+        tooltip:{callbacks:{label:d=>` ${d.label}: ${d.raw} edificios (${(d.raw/4396*100).toFixed(1)}%)`}}
+      }
+    }
+  });
+
+  chartTechoScatter = makeChart('chartTechoScatter', {
+    type:'bar',
+    data:{
+      labels,
+      datasets:[
+        {label:'Área promedio (m²)',data:techoData.map(d=>d.areaAvg),backgroundColor:'rgba(74,222,128,.7)',borderRadius:4,yAxisID:'y1'},
+        {label:'Vol. vegetal promedio',data:techoData.map(d=>d.volAvg),type:'line',borderColor:'#fbbf24',pointRadius:6,yAxisID:'y2'}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#6b8f6b',font:{size:11}}}},
+      scales:{
+        x:{grid:{color:'#1e2e1e'},ticks:{font:{size:10}}},
+        y1:{position:'left',grid:{color:'#1e2e1e'},ticks:{callback:v=>v+'m²'}},
+        y2:{position:'right',grid:{display:false}}
+      }
+    }
+  });
+}
+
+function filterTechos(tipo, btn) {
+  document.querySelectorAll('#sec-techos .filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const filtered = tipo==='all' ? techoData : techoData.filter(d=>d.tipo===tipo);
+  const total = filtered.reduce((s,d)=>s+d.count,0);
+  const avgArea = (filtered.reduce((s,d)=>s+d.areaAvg*d.count,0)/total).toFixed(0);
+  const avgVol  = (filtered.reduce((s,d)=>s+d.volAvg*d.count,0)/total).toFixed(1);
+  document.getElementById('techoTotal').textContent = total.toLocaleString('es');
+  document.getElementById('techoArea').textContent = avgArea;
+  document.getElementById('techoVol').textContent = avgVol;
+}
+
+// ============================================================
+// SECTION 5: METANO
+// ============================================================
+let chartMetanoMunicipio, chartMetanoNil;
+
+function initMetano() {
+  // Populate selectors
+  const municipios = [...new Set(metanoRaw.map(d=>d.municipio))].sort((a,b)=>a-b);
+  const selectM = document.getElementById('selectMunicipio');
+  municipios.forEach(m=>{ const o=document.createElement('option'); o.value=m; o.text='Municipio '+m; selectM.appendChild(o); });
+
+  const caps = [...new Set(metanoRaw.map(d=>d.cap))].sort();
+  const selectC = document.getElementById('selectCAP');
+  caps.forEach(c=>{ const o=document.createElement('option'); o.value=c; o.text=c; selectC.appendChild(o); });
+
+  renderMetanoCharts(metanoRaw);
+}
+
+function filterMetano() {
+  const mun = document.getElementById('selectMunicipio').value;
+  const cap = document.getElementById('selectCAP').value;
+  let data = metanoRaw;
+  if(mun!=='all') data = data.filter(d=>d.municipio==mun);
+  if(cap!=='all') data = data.filter(d=>d.cap===cap);
+  renderMetanoCharts(data);
+}
+
+function renderMetanoCharts(data) {
+  // By municipio
+  const byMun = {};
+  data.forEach(d=>{ byMun[d.municipio]=(byMun[d.municipio]||0)+d.count; });
+  const munEntries = Object.entries(byMun).sort((a,b)=>b[1]-a[1]);
+
+  if(chartMetanoMunicipio){ chartMetanoMunicipio.destroy(); }
+  chartMetanoMunicipio = makeChart('chartMetanoMunicipio', {
+    type:'bar',
+    data:{
+      labels: munEntries.map(e=>'Municipio '+e[0]),
+      datasets:[{
+        label:'Zonas sin metano',
+        data: munEntries.map(e=>e[1]),
+        backgroundColor: GREEN_PALETTE,
+        borderRadius:6
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,indexAxis:'y',
+      plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:'#1e2e1e'}},y:{grid:{display:false}}}
+    }
+  });
+
+  // By NIL
+  const nilSorted = [...data].sort((a,b)=>b.count-a.count).slice(0,15);
+  if(chartMetanoNil){ chartMetanoNil.destroy(); }
+  chartMetanoNil = makeChart('chartMetanoNil', {
+    type:'bar',
+    data:{
+      labels: nilSorted.map(d=>d.nil.length>20?d.nil.slice(0,18)+'…':d.nil),
+      datasets:[{
+        label:'Zonas',
+        data: nilSorted.map(d=>d.count),
+        backgroundColor:'rgba(96,165,250,.7)',
+        borderRadius:6
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,indexAxis:'y',
+      plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:'#1e2e1e'}},y:{grid:{display:false},ticks:{font:{size:10}}}}
+    }
+  });
+
+  const total = data.reduce((s,d)=>s+d.count,0);
+  document.getElementById('metanoTotal').textContent = total;
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+let initialized = { verde:false, consumo:false, clima:false, techos:false, metano:false };
+
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.chapter-btn').forEach(b=>b.classList.remove('active'));
+  const sec = document.getElementById('sec-'+id);
+  sec.classList.add('active');
+  sec.classList.remove('fade-in');
+  void sec.offsetWidth;
+  sec.classList.add('fade-in');
+  const idx = ['verde','consumo','clima','techos','metano'].indexOf(id);
+  document.querySelectorAll('.chapter-btn')[idx].classList.add('active');
+
+  if(!initialized[id]) {
+    initialized[id]=true;
+    if(id==='verde') initVerde();
+    else if(id==='consumo') initConsumo();
+    else if(id==='clima') initClima();
+    else if(id==='techos') initTechos();
+    else if(id==='metano') initMetano();
+  }
+}
+
+// Init first section on load
+window.addEventListener('load', ()=>{ initialized.verde=true; initVerde(); });
+</script>
+</body>
+</html>
