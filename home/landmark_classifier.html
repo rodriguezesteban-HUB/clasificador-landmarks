@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LandmarkAI — Clasificador de Puntos de Referencia</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=DM+Mono:wght@400;500&display=swap"
+    rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #1a130a;
+      --parchment: #f5ead6;
+      --aged: #e8d5b0;
+      --sepia: #8b6914;
+      --rust: #9e3d1e;
+      --forest: #2d4a2d;
+      --gold: #c9922a;
+      --cream: #fdf6e3;
+      --muted: #7a6040;
+      --shadow: rgba(26, 19, 10, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Crimson Text', Georgia, serif;
+      background-color: var(--cream);
+      color: var(--ink);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Parchment noise texture via SVG background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Map grid lines background */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(139, 105, 20, 0.07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(139, 105, 20, 0.07) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── HEADER ── */
+    header {
+      position: relative;
+      z-index: 10;
+      border-bottom: 2px solid var(--sepia);
+      background: linear-gradient(135deg, var(--ink) 0%, #2e1f08 60%, #3d2a10 100%);
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .header-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 3rem 2rem 2.5rem;
+      display: flex;
+      align-items: flex-end;
+      gap: 2rem;
+      position: relative;
+    }
+
+    /* Decorative compass rose */
+    .compass {
+      width: 110px;
+      height: 110px;
+      flex-shrink: 0;
+      animation: compass-spin 30s linear infinite;
+      opacity: 0.92;
+    }
+
+    @keyframes compass-spin {
+      from {
+        transform: rotate(0deg);
+      }
+
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .header-text {
+      flex: 1;
+    }
+
+    .header-eyebrow {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.3em;
+      color: var(--gold);
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2.4rem, 5vw, 3.8rem);
+      font-weight: 900;
+      color: var(--parchment);
+      line-height: 1.05;
+      letter-spacing: -0.01em;
+    }
+
+    h1 em {
+      font-style: italic;
+      color: var(--gold);
+    }
+
+    .header-sub {
+      margin-top: 0.7rem;
+      font-size: 1.1rem;
+      color: #c4a97a;
+      font-style: italic;
+      line-height: 1.5;
+    }
+
+    .header-badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.15em;
+      background: var(--gold);
+      color: var(--ink);
+      padding: 0.25rem 0.7rem;
+      border-radius: 2px;
+      display: inline-block;
+      margin-top: 1rem;
+      text-transform: uppercase;
+    }
+
+    /* Decorative banner lines */
+    .header-ornament {
+      position: absolute;
+      right: 2rem;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      opacity: 0.25;
+    }
+
+    .header-ornament span {
+      display: block;
+      height: 2px;
+      background: var(--gold);
+    }
+
+    .header-ornament span:nth-child(1) {
+      width: 80px;
+    }
+
+    .header-ornament span:nth-child(2) {
+      width: 120px;
+    }
+
+    .header-ornament span:nth-child(3) {
+      width: 60px;
+    }
+
+    /* ── MAIN LAYOUT ── */
+    main {
+      position: relative;
+      z-index: 5;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 3rem 2rem 5rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2.5rem;
+      align-items: start;
+    }
+
+    @media (max-width: 768px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+
+      .header-inner {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .compass {
+        width: 70px;
+        height: 70px;
+      }
+    }
+
+    /* ── CARD ── */
+    .card {
+      background: var(--parchment);
+      border: 1px solid #c9a96e;
+      border-radius: 3px;
+      box-shadow: 4px 6px 28px var(--shadow), 0 0 0 4px rgba(201, 169, 110, 0.08);
+      padding: 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Aged corner fold */
+    .card::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(225deg, var(--aged) 45%, transparent 46%);
+      box-shadow: -1px -1px 0 #c9a96e;
+    }
+
+    .card-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 0.3rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .card-title .icon {
+      font-size: 1.1em;
+    }
+
+    .card-subtitle {
+      font-size: 0.9rem;
+      color: var(--muted);
+      font-style: italic;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px dashed #c9a96e;
+    }
+
+    /* ── UPLOAD ZONE ── */
+    #drop-zone {
+      border: 2px dashed #c9a96e;
+      border-radius: 2px;
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      background: rgba(255, 255, 255, 0.3);
+      position: relative;
+    }
+
+    #drop-zone:hover,
+    #drop-zone.dragover {
+      background: rgba(201, 169, 110, 0.12);
+      border-color: var(--gold);
+      transform: scale(1.005);
+    }
+
+    #drop-zone .drop-icon {
+      font-size: 3rem;
+      display: block;
+      margin-bottom: 0.8rem;
+      transition: transform 0.3s;
+    }
+
+    #drop-zone:hover .drop-icon {
+      transform: translateY(-4px);
+    }
+
+    #drop-zone p {
+      font-size: 1rem;
+      color: var(--muted);
+      margin-bottom: 0.4rem;
+    }
+
+    #drop-zone small {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      color: #b09060;
+      letter-spacing: 0.1em;
+    }
+
+    #file-input {
+      display: none;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 1.2rem;
+      padding: 0.7rem 1.8rem;
+      background: var(--ink);
+      color: var(--parchment);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.75rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      border: none;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-decoration: none;
+    }
+
+    .btn:hover {
+      background: var(--rust);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(158, 61, 30, 0.3);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn.secondary {
+      background: transparent;
+      border: 1px solid var(--sepia);
+      color: var(--sepia);
+    }
+
+    .btn.secondary:hover {
+      background: var(--sepia);
+      color: var(--parchment);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    /* ── PREVIEW ── */
+    #preview-wrap {
+      display: none;
+      margin-top: 1.2rem;
+      position: relative;
+    }
+
+    #preview-wrap.visible {
+      display: block;
+    }
+
+    #img-preview {
+      width: 100%;
+      max-height: 280px;
+      object-fit: cover;
+      border-radius: 2px;
+      border: 1px solid #c9a96e;
+      display: block;
+      box-shadow: inset 0 0 0 3px rgba(201, 169, 110, 0.2);
+      filter: sepia(8%);
+    }
+
+    .preview-filename {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-top: 0.5rem;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #classify-btn-wrap {
+      margin-top: 1.2rem;
+      display: flex;
+      gap: 0.7rem;
+      flex-wrap: wrap;
+    }
+
+    /* ── RESULTS CARD ── */
+    #results-card {
+      display: none;
+    }
+
+    #results-card.visible {
+      display: block;
+    }
+
+    /* Loader */
+    .loader {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      padding: 2.5rem 0;
+      gap: 1rem;
+    }
+
+    .loader.active {
+      display: flex;
+    }
+
+    .compass-loader {
+      width: 52px;
+      height: 52px;
+      animation: compass-spin 1.5s linear infinite;
+    }
+
+    .loader-text {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.75rem;
+      letter-spacing: 0.18em;
+      color: var(--muted);
+      text-transform: uppercase;
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 0.5
+      }
+
+      50% {
+        opacity: 1
+      }
+    }
+
+    /* Results content */
+    #results-content {
+      display: none;
+    }
+
+    #results-content.visible {
+      display: block;
+    }
+
+    /* Top result hero */
+    .result-hero {
+      background: linear-gradient(135deg, var(--ink) 0%, #2e1f08 100%);
+      border-radius: 2px;
+      padding: 1.5rem;
+      margin-bottom: 1.2rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .result-hero::before {
+      content: '◈';
+      position: absolute;
+      right: 1rem;
+      top: 0.5rem;
+      font-size: 4rem;
+      color: rgba(201, 169, 110, 0.08);
+      line-height: 1;
+    }
+
+    .result-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.25em;
+      color: var(--gold);
+      text-transform: uppercase;
+      margin-bottom: 0.4rem;
+    }
+
+    .result-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--parchment);
+      line-height: 1.2;
+      margin-bottom: 0.8rem;
+    }
+
+    .confidence-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+
+    .confidence-bar {
+      flex: 1;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .confidence-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold), #f0c060);
+      border-radius: 3px;
+      transition: width 1s cubic-bezier(0.16, 1, 0.3, 1);
+      width: 0%;
+    }
+
+    .confidence-pct {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.85rem;
+      color: var(--gold);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    /* Other predictions */
+    .predictions-title {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.25em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 0.8rem;
+    }
+
+    .prediction-row {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      padding: 0.5rem 0;
+      border-bottom: 1px dashed rgba(139, 105, 20, 0.2);
+      opacity: 0;
+      transform: translateX(-8px);
+      animation: slide-in 0.4s forwards;
+    }
+
+    @keyframes slide-in {
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .pred-rank {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+      width: 18px;
+      flex-shrink: 0;
+      text-align: right;
+    }
+
+    .pred-name {
+      flex: 1;
+      font-size: 0.98rem;
+      color: var(--ink);
+    }
+
+    .pred-bar {
+      width: 80px;
+      height: 4px;
+      background: rgba(139, 105, 20, 0.12);
+      border-radius: 2px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .pred-bar-fill {
+      height: 100%;
+      background: var(--sepia);
+      border-radius: 2px;
+      transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+      width: 0%;
+    }
+
+    .pred-pct {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--muted);
+      width: 42px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    /* ── INFO SECTION ── */
+    .info-section {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 768px) {
+      .info-section {
+        grid-template-columns: 1fr;
+        grid-column: 1;
+      }
+    }
+
+    .info-card {
+      background: var(--parchment);
+      border: 1px solid #c9a96e;
+      padding: 1.4rem;
+      border-radius: 2px;
+      position: relative;
+      box-shadow: 2px 3px 12px var(--shadow);
+    }
+
+    .info-card::before {
+      content: attr(data-num);
+      position: absolute;
+      top: -1px;
+      left: 1rem;
+      font-family: 'Playfair Display', serif;
+      font-size: 5rem;
+      font-weight: 900;
+      color: rgba(139, 105, 20, 0.07);
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .info-icon {
+      font-size: 1.5rem;
+      margin-bottom: 0.5rem;
+      display: block;
+    }
+
+    .info-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 0.4rem;
+    }
+
+    .info-text {
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .info-tag {
+      display: inline-block;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.62rem;
+      letter-spacing: 0.1em;
+      background: var(--ink);
+      color: var(--gold);
+      padding: 0.2rem 0.5rem;
+      border-radius: 1px;
+      margin-top: 0.6rem;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      position: relative;
+      z-index: 5;
+      text-align: center;
+      padding: 2rem;
+      border-top: 1px solid #c9a96e;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    footer strong {
+      color: var(--sepia);
+      font-style: normal;
+    }
+
+    /* Error state */
+    .error-box {
+      background: #fdf2f0;
+      border: 1px solid #e8c5bb;
+      border-left: 3px solid var(--rust);
+      padding: 1rem 1.2rem;
+      border-radius: 2px;
+      font-size: 0.9rem;
+      color: #6b2210;
+      display: none;
+    }
+
+    .error-box.visible {
+      display: block;
+    }
+
+    /* Disclaimer banner */
+    .demo-banner {
+      background: linear-gradient(90deg, var(--forest), #1a3020);
+      color: #a8c8a8;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.68rem;
+      letter-spacing: 0.12em;
+      text-align: center;
+      padding: 0.55rem 1rem;
+      text-transform: uppercase;
+      position: relative;
+      z-index: 10;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Demo banner -->
+  <div class="demo-banner">
+    ⚑ Modo demostración — Conecta tu modelo PyTorch exportado (TorchScript) para clasificación real
+  </div>
+
+  <!-- Header -->
+  <header>
+    <div class="header-inner">
+      <!-- Compass SVG -->
+      <svg class="compass" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="60" cy="60" r="55" fill="none" stroke="#c9922a" stroke-width="1.5" opacity="0.6" />
+        <circle cx="60" cy="60" r="48" fill="none" stroke="#c9922a" stroke-width="0.5" opacity="0.3" />
+        <!-- Cardinal points -->
+        <text x="60" y="16" text-anchor="middle" fill="#c9922a" font-family="serif" font-size="11"
+          font-weight="bold">N</text>
+        <text x="60" y="112" text-anchor="middle" fill="#c9922a" font-family="serif" font-size="10">S</text>
+        <text x="108" y="64" text-anchor="middle" fill="#c9922a" font-family="serif" font-size="10">E</text>
+        <text x="12" y="64" text-anchor="middle" fill="#c9922a" font-family="serif" font-size="10">O</text>
+        <!-- Tick marks -->
+        <g stroke="#c9922a" stroke-width="0.8" opacity="0.4">
+          <line x1="60" y1="8" x2="60" y2="18" />
+          <line x1="60" y1="102" x2="60" y2="112" />
+          <line x1="8" y1="60" x2="18" y2="60" />
+          <line x1="102" y1="60" x2="112" y2="60" />
+        </g>
+        <!-- Needle -->
+        <polygon points="60,22 64,60 60,68 56,60" fill="#c9922a" opacity="0.9" />
+        <polygon points="60,98 64,60 60,52 56,60" fill="#5a5a5a" opacity="0.7" />
+        <circle cx="60" cy="60" r="5" fill="#1a130a" stroke="#c9922a" stroke-width="1" />
+        <!-- Diagonal lines -->
+        <g stroke="#c9922a" stroke-width="0.5" opacity="0.25">
+          <line x1="23" y1="23" x2="32" y2="32" />
+          <line x1="88" y1="88" x2="97" y2="97" />
+          <line x1="97" y1="23" x2="88" y2="32" />
+          <line x1="23" y1="97" x2="32" y2="88" />
+        </g>
+      </svg>
+
+      <div class="header-text">
+        <div class="header-eyebrow">Explorador de Monumentos · Vision AI</div>
+        <h1>Landmark<em>AI</em></h1>
+        <p class="header-sub">Descubre los puntos de referencia más probables en cualquier fotografía usando aprendizaje
+          por transferencia</p>
+        <span class="header-badge">Transfer Learning · CNN · TorchScript</span>
+      </div>
+
+      <div class="header-ornament">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main content -->
+  <main>
+
+    <!-- Upload Card -->
+    <div class="card">
+      <div class="card-title"><span class="icon">🗺</span> Cargar Imagen</div>
+      <div class="card-subtitle">Sube una fotografía de cualquier landmark o monumento</div>
+
+      <div id="drop-zone" onclick="document.getElementById('file-input').click()">
+        <span class="drop-icon">📍</span>
+        <p>Arrastra una imagen aquí</p>
+        <p style="margin-bottom:0.2rem">— o —</p>
+        <small>JPEG · PNG · WEBP · hasta 10 MB</small>
+      </div>
+      <input type="file" id="file-input" accept="image/*" />
+
+      <div id="preview-wrap">
+        <img id="img-preview" alt="Vista previa" />
+        <div class="preview-filename" id="filename-label"></div>
+        <div id="classify-btn-wrap">
+          <button class="btn" id="classify-btn">
+            <span>🔍</span> Clasificar Landmark
+          </button>
+          <button class="btn secondary" id="clear-btn">
+            <span>✕</span> Limpiar
+          </button>
+        </div>
+      </div>
+
+      <div class="error-box" id="error-box"></div>
+    </div>
+
+    <!-- Results Card -->
+    <div class="card" id="results-card">
+      <div class="card-title"><span class="icon">🏛</span> Resultados del Análisis</div>
+      <div class="card-subtitle">Predicciones generadas por la red neuronal</div>
+
+      <!-- Loader -->
+      <div class="loader" id="loader">
+        <svg class="compass-loader" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="40" cy="40" r="36" fill="none" stroke="#c9a96e" stroke-width="1.5" stroke-dasharray="4 4"
+            opacity="0.5" />
+          <polygon points="40,10 44,40 40,50 36,40" fill="#c9922a" />
+          <polygon points="40,70 44,40 40,30 36,40" fill="#7a6040" opacity="0.6" />
+          <circle cx="40" cy="40" r="4" fill="#1a130a" stroke="#c9922a" stroke-width="1" />
+        </svg>
+        <span class="loader-text">Analizando imagen...</span>
+      </div>
+
+      <!-- Results content -->
+      <div id="results-content">
+        <div class="result-hero" id="top-result-hero">
+          <div class="result-label">Predicción Principal</div>
+          <div class="result-name" id="top-name">—</div>
+          <div class="confidence-bar-wrap">
+            <div class="confidence-bar">
+              <div class="confidence-bar-fill" id="top-bar"></div>
+            </div>
+            <span class="confidence-pct" id="top-pct">—</span>
+          </div>
+        </div>
+
+        <div class="predictions-title">Otras posibilidades</div>
+        <div id="other-predictions"></div>
+      </div>
+    </div>
+
+    <!-- Info cards -->
+    <div class="info-section">
+      <div class="info-card" data-num="1">
+        <span class="info-icon">🧠</span>
+        <div class="info-title">Arquitectura CNN</div>
+        <p class="info-text">Red neuronal convolucional entrenada para reconocer patrones visuales únicos de más de 50
+          landmarks globales.</p>
+        <span class="info-tag">Deep Learning</span>
+      </div>
+      <div class="info-card" data-num="2">
+        <span class="info-icon">⚡</span>
+        <div class="info-title">Transfer Learning</div>
+        <p class="info-text">Modelo preentrenado ajustado mediante fine-tuning. Exportado en formato TorchScript para
+          despliegue eficiente.</p>
+        <span class="info-tag">TorchScript · PyTorch</span>
+      </div>
+      <div class="info-card" data-num="3">
+        <span class="info-icon">🗺</span>
+        <div class="info-title">Cobertura Global</div>
+        <p class="info-text">Identifica monumentos y puntos de referencia en múltiples continentes: desde la Torre
+          Eiffel hasta Machu Picchu.</p>
+        <span class="info-tag">50+ Landmarks</span>
+      </div>
+    </div>
+
+  </main>
+
+  <footer>
+    <strong>LandmarkAI</strong> — Proyecto de Visión Computacional · CNN + Transfer Learning ·
+    Desplegado con <em>TorchScript</em>
+  </footer>
+
+  <script>
+    // ─────────────────────────────────────────────────────────────────
+    //  BACKEND — Conectado a Flask (app.py) con TorchScript
+    //  El servidor debe estar corriendo en http://localhost:5000
+    // ─────────────────────────────────────────────────────────────────
+    const API_URL = "http://localhost:5000/predict";
+
+    async function runModelInference(imageFile) {
+      const formData = new FormData();
+      formData.append("image", imageFile);
+
+      const response = await fetch(API_URL, {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        // Intentar leer el mensaje de error del backend
+        let msg = `Error del servidor (${response.status})`;
+        try {
+          const err = await response.json();
+          if (err.error) msg = err.error;
+        } catch (_) { }
+        throw new Error(msg);
+      }
+
+      const data = await response.json();
+
+      // Validar estructura de respuesta
+      if (!data.predictions || !Array.isArray(data.predictions)) {
+        throw new Error("Respuesta inesperada del servidor.");
+      }
+
+      return data;
+    }
+
+    // ─────────────────────────────────────────────────────────────────
+    //  UI LOGIC
+    // ─────────────────────────────────────────────────────────────────
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('file-input');
+    const previewWrap = document.getElementById('preview-wrap');
+    const imgPreview = document.getElementById('img-preview');
+    const filenameLabel = document.getElementById('filename-label');
+    const classifyBtn = document.getElementById('classify-btn');
+    const clearBtn = document.getElementById('clear-btn');
+    const resultsCard = document.getElementById('results-card');
+    const loader = document.getElementById('loader');
+    const resultsContent = document.getElementById('results-content');
+    const errorBox = document.getElementById('error-box');
+    const topName = document.getElementById('top-name');
+    const topBar = document.getElementById('top-bar');
+    const topPct = document.getElementById('top-pct');
+    const otherPreds = document.getElementById('other-predictions');
+
+    let currentFile = null;
+
+    // Drag & drop
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      const file = e.dataTransfer.files[0];
+      if (file) loadFile(file);
+    });
+
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files[0]) loadFile(fileInput.files[0]);
+    });
+
+    function loadFile(file) {
+      if (!file.type.startsWith('image/')) { showError('Por favor sube un archivo de imagen válido (JPEG, PNG, WEBP).'); return; }
+      if (file.size > 10 * 1024 * 1024) { showError('La imagen supera el límite de 10 MB.'); return; }
+
+      hideError();
+      currentFile = file;
+      const url = URL.createObjectURL(file);
+      imgPreview.src = url;
+      filenameLabel.textContent = `📎 ${file.name}`;
+      previewWrap.classList.add('visible');
+
+      // Reset results
+      resultsCard.classList.remove('visible');
+      resultsContent.classList.remove('visible');
+      loader.classList.remove('active');
+    }
+
+    clearBtn.addEventListener('click', () => {
+      currentFile = null;
+      fileInput.value = '';
+      imgPreview.src = '';
+      previewWrap.classList.remove('visible');
+      resultsCard.classList.remove('visible');
+      resultsContent.classList.remove('visible');
+      loader.classList.remove('active');
+      hideError();
+    });
+
+    classifyBtn.addEventListener('click', async () => {
+      if (!currentFile) return;
+      classifyBtn.disabled = true;
+      hideError();
+
+      // Show results card + loader
+      resultsCard.classList.add('visible');
+      loader.classList.add('active');
+      resultsContent.classList.remove('visible');
+
+      // Scroll to results
+      setTimeout(() => resultsCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100);
+
+      try {
+        const result = await runModelInference(currentFile);
+        displayResults(result.predictions);
+      } catch (err) {
+        console.error(err);
+        showError(err.message || 'Error al clasificar la imagen. ¿Está corriendo app.py?');
+        loader.classList.remove('active');
+        resultsCard.classList.remove('visible');
+      } finally {
+        classifyBtn.disabled = false;
+      }
+    });
+
+    function displayResults(predictions) {
+      loader.classList.remove('active');
+      resultsContent.classList.add('visible');
+
+      const top = predictions[0];
+      topName.textContent = top.name;
+      topPct.textContent = (top.probability * 100).toFixed(1) + '%';
+
+      // Animate bar after paint
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          topBar.style.width = (top.probability * 100) + '%';
+        }, 50);
+      });
+
+      // Other predictions
+      otherPreds.innerHTML = '';
+      predictions.slice(1).forEach((pred, i) => {
+        const row = document.createElement('div');
+        row.className = 'prediction-row';
+        row.style.animationDelay = `${i * 80 + 100}ms`;
+        row.innerHTML = `
+      <span class="pred-rank">${i + 2}</span>
+      <span class="pred-name">${pred.name}</span>
+      <div class="pred-bar"><div class="pred-bar-fill" style="width:0%" data-w="${pred.probability * 100}"></div></div>
+      <span class="pred-pct">${(pred.probability * 100).toFixed(1)}%</span>
+    `;
+        otherPreds.appendChild(row);
+      });
+
+      // Animate other bars
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          document.querySelectorAll('.pred-bar-fill').forEach(el => {
+            el.style.width = el.dataset.w + '%';
+          });
+        }, 200);
+      });
+    }
+
+    function showError(msg) {
+      errorBox.textContent = '⚠ ' + msg;
+      errorBox.classList.add('visible');
+    }
+    function hideError() {
+      errorBox.classList.remove('visible');
+    }
+  </script>
+</body>
+
+</html>
